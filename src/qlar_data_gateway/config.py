@@ -18,12 +18,15 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
-SUPPORTED_PROVIDERS = ("postgresql", "mysql", "sqlserver", "oracle", "parquet")
+SUPPORTED_PROVIDERS = ("postgresql", "mysql", "sqlserver", "oracle", "parquet", "mongodb")
 
 # Providers that read files on this machine rather than talking to a database server. They
 # have no host, user or password - only a folder - and run the query engine inside this
 # process, which is why their resource limits are settings of the gateway itself.
 FILE_PROVIDERS = ("parquet",)
+
+# Providers whose jobs carry a JSON pipeline instead of SQL.
+DOCUMENT_PROVIDERS = ("mongodb",)
 
 DEFAULT_STATEMENT_TIMEOUT_SECONDS = 30
 DEFAULT_POLL_TIMEOUT_SECONDS = 25
@@ -216,6 +219,7 @@ def _new_env_file_header() -> list[str]:
         "#DB_STATEMENT_TIMEOUT_SECONDS=30",
         "#MAX_RESULT_BYTES=10485760",
         "#MAX_CONCURRENT_QUERIES=5      # 1 when DB_PROVIDER=parquet",
+        "#MONGODB_DENIED_FIELDS_FILE=   # mongodb: fields nobody may read, per collection (JSON)",
         "#PARQUET_TABLES_FILE=          # parquet: optional table names and descriptions",
         "#PARQUET_MEMORY_LIMIT=50%      # parquet: DuckDB memory ceiling (size or % of RAM)",
         "#PARQUET_THREADS=              # parquet: defaults to every core",
@@ -254,12 +258,20 @@ class DatabaseSettings:
     # has schemas.
     table_allowlist: frozenset[str] = frozenset()
 
+    # Only for `mongodb`: fields nobody may read through this gateway, per `database.collection`.
+    # Removed from every document before a query sees it, and never mentioned in the schema.
+    denied_fields: dict[str, tuple[str, ...]] = field(default_factory=dict)
+
     # Only for `parquet`: where the files are and how much of this machine DuckDB may use.
     parquet: ParquetSettings | None = None
 
     @property
     def is_file_source(self) -> bool:
         return self.provider in FILE_PROVIDERS
+
+    @property
+    def is_document_source(self) -> bool:
+        return self.provider in DOCUMENT_PROVIDERS
 
     def describe(self) -> str:
         """Where this gateway reads from, for logs and setup output. Never the password."""
@@ -441,6 +453,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
             statement_timeout_seconds=statement_timeout,
             max_result_bytes=_env_int("MAX_RESULT_BYTES", DEFAULT_MAX_RESULT_BYTES),
             table_allowlist=frozenset(allowlist),
+            denied_fields=_load_denied_fields() if provider in DOCUMENT_PROVIDERS else {},
         )
         default_concurrency = DEFAULT_MAX_CONCURRENT_QUERIES
 
@@ -460,6 +473,31 @@ def load_settings(env_file: Path | None = None) -> Settings:
         verify_tls=_env_bool("QLAR_INSECURE_SKIP_TLS_VERIFY", False) is False,
         database=database,
     )
+
+
+def _load_denied_fields() -> dict[str, tuple[str, ...]]:
+    """Reads `MONGODB_DENIED_FIELDS_FILE`: `{"database.collection": ["field", "nested.field"]}`.
+
+    A file that is named but missing or malformed stops the gateway. Starting without it would
+    quietly expose exactly the fields someone took the trouble to list.
+    """
+    raw = os.environ.get("MONGODB_DENIED_FIELDS_FILE", "").strip()
+    if not raw:
+        return {}
+    path = Path(raw).expanduser()
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as error:
+        raise ConfigError(f"MONGODB_DENIED_FIELDS_FILE {path} cannot be read: {error}") from error
+    if not isinstance(data, dict) or not all(
+        "." in name and isinstance(fields, list) and all(isinstance(item, str) and item for item in fields)
+        for name, fields in data.items()
+    ):
+        raise ConfigError(
+            f'{path} must look like {{"database.collection": ["field", "nested.field"]}}, naming each '
+            "collection with its database"
+        )
+    return {name: tuple(fields) for name, fields in data.items() if fields}
 
 
 def _load_parquet_settings(state_file: Path) -> ParquetSettings:

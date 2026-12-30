@@ -70,6 +70,12 @@ def execute(
     except (ValueError, ImportError) as error:
         return _failure(CATEGORY_CONNECTION, None, str(error), started)
 
+    if settings.is_document_source:
+        from . import mongo_executor
+
+        return ExecutionResult(
+            **mongo_executor.execute(settings, sql, max_rows=max_rows, catalog_only=catalog_only))
+
     allowlist = frozenset() if catalog_only else settings.table_allowlist
     if settings.is_file_source:
         try:
@@ -177,6 +183,11 @@ def test_connection(settings: DatabaseSettings) -> ExecutionResult:
     except (ValueError, ImportError) as error:
         return _failure(CATEGORY_CONNECTION, None, str(error), started)
 
+    if settings.is_document_source:
+        from . import mongo_executor
+
+        return ExecutionResult(**mongo_executor.test_connection(settings))
+
     probes = {
         "postgresql": "SELECT version()",
         "mysql": "SELECT VERSION()",
@@ -241,6 +252,11 @@ def account_can_write(settings: DatabaseSettings) -> bool | None:
             # No account to ask; whether this process could change the files is the same
             # question asked of the file system.
             return provider.root_is_writable(settings)
+        if settings.is_document_source:
+            from .mongo_query import client_for
+            from .providers.mongodb import can_write
+
+            return can_write(client_for(settings))
 
         sql = provider.privilege_check_sql()
         if sql is None:

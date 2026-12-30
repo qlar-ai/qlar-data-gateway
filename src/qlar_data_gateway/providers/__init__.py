@@ -26,6 +26,7 @@ _PROVIDER_MODULES = {
     "sqlserver": "sqlserver",
     "oracle": "oracle",
     "parquet": "parquet",
+    "mongodb": "mongodb",
 }
 
 
@@ -53,6 +54,10 @@ def get_provider(name: str) -> Provider:
         from .parquet import ParquetProvider
 
         return _ensure_driver(ParquetProvider(), "duckdb", "parquet")
+    if key == "mongodb":
+        from .mongodb import MongoDbProvider
+
+        return _ensure_driver(MongoDbProvider(), "pymongo", "mongodb")  # type: ignore[arg-type]
 
     raise ValueError(f"unsupported provider {name!r}")
 
@@ -83,6 +88,7 @@ def _ensure_driver(provider: Provider, package: str, extra: str) -> Provider:
         "sqlserver": "pymssql",
         "oracle": "oracledb",
         "parquet": "duckdb",
+        "mongodb": "pymongo",
     }
     module = modules[extra]
     if importlib.util.find_spec(module) is None:

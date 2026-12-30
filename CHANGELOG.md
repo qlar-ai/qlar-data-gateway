@@ -11,6 +11,19 @@ does not change the protocol version.
 
 ## [Unreleased]
 
+### Added
+
+- **MongoDB** (`DB_PROVIDER=mongodb`, server 6.0 or later, new `[mongodb]` extra). Qlar sends a JSON aggregation
+  pipeline instead of SQL; only a fixed list of read stages runs, server-side JavaScript is refused, and `$lookup`
+  to another configured database is joined in the gateway's memory. `DB_NAME` takes several databases separated by
+  commas. `MONGODB_DENIED_FIELDS_FILE` lists fields nobody may read: they are removed before a query sees the
+  document and never appear in the schema. See `docs/MONGODB.md`. No protocol change.
+
+### Fixed
+
+- `enroll` no longer stops with `Read-only file system: '.env'` in a container whose root file system is read-only, which is
+  how the Compose and Kubernetes examples run it.
+
 ## [0.4.1] - 2026-11-21
 
 ### Security

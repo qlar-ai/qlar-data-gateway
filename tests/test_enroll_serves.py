@@ -129,3 +129,19 @@ def test_a_failed_enrolment_does_not_start_serving(
 
     assert cli._command_enroll(_settings(tmp_path), tmp_path / ".env", connection_ok=True) == 1
     assert served == []
+
+
+def test_a_read_only_file_system_does_not_stop_enrolment(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, served: list[EnrollmentState]
+) -> None:
+    # The Compose and Kubernetes examples run the container with a read-only root: there is no
+    # .env to write to, and none is needed because the settings are in the environment.
+    _write_state(tmp_path)
+
+    def read_only(*_args: object) -> None:
+        raise OSError(30, "Read-only file system")
+
+    monkeypatch.setattr(cli, "write_env_values", read_only)
+
+    assert cli._command_enroll(_settings(tmp_path), tmp_path / ".env", connection_ok=True) == 0
+    assert [state.gateway_id for state in served] == ["gateway-1"]

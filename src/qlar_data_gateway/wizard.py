@@ -67,6 +67,7 @@ PROVIDER_ALIASES = {
     "ora": "oracle",
     "duckdb": "parquet",
     "files": "parquet",
+    "mongo": "mongodb",
 }
 
 
@@ -223,8 +224,9 @@ def check_connection(settings: Settings, *, prominent: bool = False) -> bool:
     if database.is_file_source:
         address = database.describe()
     else:
-        port = database.port or default_port(database.provider)
-        address = f"{database.provider}://{database.user}@{database.host}:{port}/{database.database}"
+        # A MongoDB host may already carry its port, or be a list of replica set members.
+        port = "" if ":" in database.host else f":{database.port or default_port(database.provider)}"
+        address = f"{database.provider}://{database.user}@{database.host}{port}/{database.database}"
 
     if prominent:
         console.separator("TESTING THE DATABASE CONNECTION")
@@ -281,9 +283,19 @@ def check_connection(settings: Settings, *, prominent: bool = False) -> bool:
             "The gateway only ever issues read-only transactions, but a read-only account",
             "is the guarantee that does not depend on our code being right.",
             "",
-            "Create one with SELECT and nothing more, then point DB_USER at it:",
-            "  CREATE ROLE qlar_readonly LOGIN PASSWORD '...';",
-            "  GRANT SELECT ON ALL TABLES IN SCHEMA public TO qlar_readonly;",
+            *(
+                (
+                    "Create one with the read role and nothing more, then point DB_USER at it:",
+                    '  db.createUser({user: "qlar_reader", pwd: "...",',
+                    '                 roles: [{role: "read", db: "sales"}]})',
+                )
+                if database.is_document_source
+                else (
+                    "Create one with SELECT and nothing more, then point DB_USER at it:",
+                    "  CREATE ROLE qlar_readonly LOGIN PASSWORD '...';",
+                    "  GRANT SELECT ON ALL TABLES IN SCHEMA public TO qlar_readonly;",
+                )
+            ),
         )
     return True
 
