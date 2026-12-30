@@ -83,7 +83,7 @@ state volume, which the image already owns:
 ```bash
 chown -R 10001:10001 state     # the uid the image runs as
 docker run --rm -it -v "$PWD/state:/state" \
-  ghcr.io/qlar-ai/qlar-data-gateway:0.4.0 --env-file /state/.env test-db --init
+  ghcr.io/qlar-ai/qlar-data-gateway:0.5.0 --env-file /state/.env test-db --init
 ```
 
 That writes `state/.env`, which every later command then names the same way
@@ -94,7 +94,7 @@ running, so there is nothing to come back and type once it has been approved.
 ```bash
 docker run -d --name qlar-gateway --restart unless-stopped \
   --env-file .env -v "$PWD/state:/state" \
-  ghcr.io/qlar-ai/qlar-data-gateway:0.4.0 enroll
+  ghcr.io/qlar-ai/qlar-data-gateway:0.5.0 enroll
 
 docker logs -f qlar-gateway
 ```
@@ -123,8 +123,8 @@ sudo useradd --system --home /opt/qlar-gateway --shell /usr/sbin/nologin qlar
 sudo mkdir -p /opt/qlar-gateway && cd /opt/qlar-gateway
 sudo python3 -m venv venv
 sudo ./venv/bin/pip install --upgrade "qlar-data-gateway[postgresql] @ \
-  https://github.com/qlar-ai/qlar-data-gateway/releases/download/v0.4.0/qlar_data_gateway-0.4.0-py3-none-any.whl"
-sudo ./venv/bin/qlar-gateway version     # should print 0.4.0
+  https://github.com/qlar-ai/qlar-data-gateway/releases/download/v0.5.0/qlar_data_gateway-0.5.0-py3-none-any.whl"
+sudo ./venv/bin/qlar-gateway version     # should print 0.5.0
 sudo chown -R qlar:qlar /opt/qlar-gateway
 ```
 
@@ -230,7 +230,7 @@ spec:
     spec:
       containers:
         - name: gateway
-          image: ghcr.io/qlar-ai/qlar-data-gateway:0.4.0
+          image: ghcr.io/qlar-ai/qlar-data-gateway:0.5.0
           args: ["enroll"]   # idempotent: an enrolled pod goes straight to serving
           envFrom:
             - secretRef: { name: qlar-gateway-env }
@@ -283,7 +283,7 @@ In the CMS the gateway should show as online within a few seconds of starting.
 | `401` on every poll | clock skew beyond ±120 s — by far the most common cause | fix NTP on the host |
 | `enrolled, waiting for approval in Qlar` | nobody approved the fingerprint yet | CMS → gateway → compare fingerprint → Approve; it then starts on its own |
 | `this gateway has been revoked` then exits | revoked in the CMS | delete `gateway-state.json` and enrol again |
-| `configuration error: DB_PROVIDER must be one of …` | typo, or the variable is unset | `postgresql`, `mysql`, `sqlserver`, `oracle` |
+| `configuration error: DB_PROVIDER must be one of …` | typo, or the variable is unset | `postgresql`, `mysql`, `sqlserver`, `oracle`, `mongodb`, `parquet` |
 | Asked for the database details on every start | the `.env` it writes is not where the next start reads it — a container without the file mounted, or a different working directory | mount `.env`, or pass `--env-file /path/to/.env` |
 | `--init needs a terminal to ask on` | no TTY: `docker run` without `-it`, a systemd unit, CI | add `-it`, or edit `.env` directly |
 | Setup says the connection failed | the details are saved anyway | fix `.env` by hand, or `qlar-gateway run --init` |

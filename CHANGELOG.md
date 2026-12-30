@@ -11,6 +11,8 @@ does not change the protocol version.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-30
+
 ### Added
 
 - **MongoDB** (`DB_PROVIDER=mongodb`, server 6.0 or later, new `[mongodb]` extra). Qlar sends a JSON aggregation
@@ -23,6 +25,7 @@ does not change the protocol version.
 
 - `enroll` no longer stops with `Read-only file system: '.env'` in a container whose root file system is read-only, which is
   how the Compose and Kubernetes examples run it.
+- Parquet on Windows: a column with a time zone no longer fails with `Time zone ... Install the 'tzdata' package` under DuckDB 2.
 
 ## [0.4.1] - 2026-11-21
 
@@ -372,7 +375,9 @@ Protocol version 1.
 - `test-db`, `enroll`, `fingerprint`, `run` and `version` commands, a Docker image, and
   systemd/Kubernetes deployment guides.
 
-[Unreleased]: https://github.com/qlar-ai/qlar-data-gateway/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/qlar-ai/qlar-data-gateway/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/qlar-ai/qlar-data-gateway/releases/tag/v0.5.0
+[0.4.1]: https://github.com/qlar-ai/qlar-data-gateway/releases/tag/v0.4.1
 [0.4.0]: https://github.com/qlar-ai/qlar-data-gateway/releases/tag/v0.4.0
 [0.3.0]: https://github.com/qlar-ai/qlar-data-gateway/releases/tag/v0.3.0
 [0.2.2]: https://github.com/qlar-ai/qlar-data-gateway/releases/tag/v0.2.2
