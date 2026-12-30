@@ -262,6 +262,7 @@ behind unnoticed. The setup prompts (`--init`) follow the setting too: with `key
 
 ## Documentation
 
+- [docs/MONGODB.md](docs/MONGODB.md) — MongoDB as a source: account, denied fields, joins across databases
 - [docs/INSTALL.md](docs/INSTALL.md) — detailed install, systemd, Docker, Kubernetes, troubleshooting
 - [docs/PARQUET.md](docs/PARQUET.md) — answering from a folder of Parquet files (DuckDB)
 - [docs/PROTOCOL.md](docs/PROTOCOL.md) — the complete wire contract

@@ -393,7 +393,12 @@ def _remember_base_url(settings: Settings, env_file: Path) -> None:
     if os.environ.get("QLAR_BASE_URL") == settings.base_url and _env_file_has(env_file, "QLAR_BASE_URL"):
         return
 
-    write_env_values(env_file, {"QLAR_BASE_URL": settings.base_url})
+    try:
+        write_env_values(env_file, {"QLAR_BASE_URL": settings.base_url})
+    except OSError:
+        # A container with a read-only file system, as the Compose and Kubernetes examples have it.
+        # Its settings come from the environment and are there again on the next start.
+        return
 
 
 def _env_file_has(env_file: Path, key: str) -> bool:
