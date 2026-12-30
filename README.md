@@ -27,7 +27,8 @@ your database, and sends the rows back. Nothing connects *in*.
 | You decide which tables are reachable | in Qlar's UI | **also in your own config file** |
 
 It can also answer from a **folder of Parquet files** on the same server, queried there with
-DuckDB — the files never leave your network. See [docs/PARQUET.md](docs/PARQUET.md).
+DuckDB — the files never leave your network. See [docs/PARQUET.md](docs/PARQUET.md). And from **MongoDB**, with aggregation
+pipelines instead of SQL. See [docs/MONGODB.md](docs/MONGODB.md).
 
 ## What it will and will not run
 
@@ -64,19 +65,19 @@ of the allowlist.
 Docker (recommended — no Python on the host):
 
 ```bash
-docker pull ghcr.io/qlar-ai/qlar-data-gateway:0.4.0
+docker pull ghcr.io/qlar-ai/qlar-data-gateway:0.5.0
 ```
 
 Or with pip, installing only the driver you need. The wheel comes from the release rather
 than from PyPI, where this package is not published:
 
 ```bash
-pip install --upgrade "qlar-data-gateway[postgresql] @ https://github.com/qlar-ai/qlar-data-gateway/releases/download/v0.4.0/qlar_data_gateway-0.4.0-py3-none-any.whl"
-qlar-gateway version     # should print 0.4.0
+pip install --upgrade "qlar-data-gateway[postgresql] @ https://github.com/qlar-ai/qlar-data-gateway/releases/download/v0.5.0/qlar_data_gateway-0.5.0-py3-none-any.whl"
+qlar-gateway version     # should print 0.5.0
 ```
 
-Swap `postgresql` for `mysql`, `sqlserver`, `oracle`, `parquet` (a folder of Parquet files, see
-[docs/PARQUET.md](docs/PARQUET.md)) or `all`.
+Swap `postgresql` for `mysql`, `sqlserver`, `oracle`, `mongodb` (see [docs/MONGODB.md](docs/MONGODB.md)),
+`parquet` (a folder of Parquet files, see [docs/PARQUET.md](docs/PARQUET.md)) or `all`.
 
 The `version` check is there because pip is quiet in the one case that looks like a
 failure: asked for a version that is already installed, it downloads the wheel, installs
@@ -168,7 +169,7 @@ Docker, which needs the fingerprint out of the logs because the container is det
 ```bash
 docker run -d --name qlar-gateway --restart unless-stopped \
   --env-file .env -v "$PWD/state:/state" \
-  ghcr.io/qlar-ai/qlar-data-gateway:0.4.0 enroll
+  ghcr.io/qlar-ai/qlar-data-gateway:0.5.0 enroll
 
 docker logs -f qlar-gateway   # read the fingerprint, approve, watch it connect
 ```
@@ -205,7 +206,7 @@ the questions entirely.
 | `QLAR_BASE_URL` | — | your Qlar endpoint (required) |
 | `QLAR_ENROLLMENT_CODE` | — | one-time code, only needed for `enroll` |
 | `QLAR_GATEWAY_NAME` | hostname | label shown in the CMS |
-| `DB_PROVIDER` | — | `postgresql`, `mysql`, `sqlserver`, `oracle`, `parquet` |
+| `DB_PROVIDER` | — | `postgresql`, `mysql`, `sqlserver`, `oracle`, `mongodb`, `parquet` |
 | `PARQUET_ROOT` and `PARQUET_*` | — | for `parquet` only, instead of `DB_HOST`…: see [docs/PARQUET.md](docs/PARQUET.md) |
 | `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_USER` / `DB_PASSWORD` | — | connection details |
 | `DB_PASSWORD_SOURCE` | `env` | where the password comes from: `env` (`DB_PASSWORD`), `keyring`, `dpapi`, `systemd-creds`, `file` — see below |
